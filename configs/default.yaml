@@ -1,0 +1,49 @@
+# default config for the streaming anomaly pipeline.
+
+kafka:
+  bootstrap_servers: "localhost:9092"
+  topic: "transactions"
+  alerts_topic: "anomalies"
+  group_id: "anomaly-consumer"
+  client_id: "anomaly-detector"
+  auto_offset_reset: "latest"
+
+producer:
+  events_per_second: 50
+  anomaly_rate: 0.02
+  num_users: 500
+  seed: 42
+
+model:
+  contamination: 0.02
+  n_estimators: 100
+  max_samples: 256
+  random_state: 42
+  features:
+    - amount
+    - hour
+    - merchant_risk
+    - velocity_5min
+    - distance_from_home
+    - distance_from_last
+  artifact_dir: "models"
+
+scoring:
+  threshold: -0.05
+  ensemble_weights:
+    iforest: 0.5
+    lof: 0.3
+    ocsvm: 0.2
+
+alerts:
+  webhook_url: "http://localhost:5005/anomaly"
+  enabled: true
+  min_score: 0.6
+
+prometheus:
+  port: 9100
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  log_level: "info"
