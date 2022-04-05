@@ -1,0 +1,55 @@
+"""kafka producer that streams synthetic transactions."""
+import argparse
+import json
+import time
+
+from kafka import KafkaProducer
+
+from data.synthetic import stream
+from src.utils import load_config, setup_logging
+
+
+def build_producer(bootstrap: str, client_id: str) -> KafkaProducer:
+    return KafkaProducer(
+        bootstrap_servers=bootstrap,
+        client_id=client_id,
+        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+        key_serializer=lambda k: str(k).encode("utf-8"),
+        acks="all",
+        linger_ms=5,
+    )
+
+
+def run(config_path: str) -> None:
+    log = setup_logging()
+    cfg = load_config(config_path)
+
+    producer = build_producer(
+        cfg["kafka"]["bootstrap_servers"],
+        cfg["kafka"]["client_id"],
+    )
+    topic = cfg["kafka"]["topic"]
+    rate = cfg["producer"]["events_per_second"]
+    sleep = 1.0 / max(rate, 1)
+
+    src = stream(
+        num_users=cfg["producer"]["num_users"],
+        anomaly_rate=cfg["producer"]["anomaly_rate"],
+        seed=cfg["producer"].get("seed"),
+    )
+
+    log.info("producing to %s @ %d ev/s", topic, rate)
+    sent = 0
+    for event in src:
+        producer.send(topic, key=event["user_id"], value=event)
+        sent += 1
+        if sent % 200 == 0:
+            log.info("sent=%d", sent)
+        time.sleep(sleep)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--config", default="configs/default.yaml")
+    args = p.parse_args()
+    run(args.config)
