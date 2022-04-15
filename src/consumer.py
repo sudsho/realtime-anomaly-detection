@@ -1,6 +1,5 @@
 """kafka consumer that scores events and pushes alerts."""
 import argparse
-import json
 import pickle
 import time
 
@@ -9,6 +8,7 @@ from kafka import KafkaConsumer
 from src import metrics
 from src.alert import WebhookAlerter
 from src.score import score_event
+from src.serde import deserialize_event
 from src.utils import load_config, setup_logging
 
 
@@ -19,7 +19,7 @@ def build_consumer(cfg: dict) -> KafkaConsumer:
         group_id=cfg["kafka"]["group_id"],
         client_id=cfg["kafka"]["client_id"] + "-consumer",
         auto_offset_reset=cfg["kafka"]["auto_offset_reset"],
-        value_deserializer=lambda v: json.loads(v.decode("utf-8")),
+        value_deserializer=deserialize_event,
         enable_auto_commit=True,
     )
 

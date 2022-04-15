@@ -1,11 +1,11 @@
 """kafka producer that streams synthetic transactions."""
 import argparse
-import json
 import time
 
 from kafka import KafkaProducer
 
 from data.synthetic import stream
+from src.serde import serialize_event, serialize_key
 from src.utils import load_config, setup_logging
 
 
@@ -13,8 +13,8 @@ def build_producer(bootstrap: str, client_id: str) -> KafkaProducer:
     return KafkaProducer(
         bootstrap_servers=bootstrap,
         client_id=client_id,
-        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
-        key_serializer=lambda k: str(k).encode("utf-8"),
+        value_serializer=serialize_event,
+        key_serializer=serialize_key,
         acks="all",
         linger_ms=5,
     )
