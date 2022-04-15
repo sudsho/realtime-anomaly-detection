@@ -7,8 +7,8 @@ from typing import List
 import numpy as np
 
 from data.synthetic import stream
+from src.features import to_matrix
 from src.model import AnomalyEnsemble, EnsembleConfig
-from src.score import batch_to_matrix
 from src.utils import load_config, setup_logging
 
 
@@ -33,7 +33,7 @@ def train(config_path: str, n_samples: int = 5000, out_path: str = "models/ensem
     )
 
     feature_names = cfg["model"]["features"]
-    X = batch_to_matrix(events, feature_names)
+    X = to_matrix(events, feature_names)
 
     ec = EnsembleConfig(
         contamination=cfg["model"]["contamination"],
