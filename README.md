@@ -26,6 +26,30 @@ webhook within a few hundred milliseconds of the event being produced.
 Python 3.9, kafka-python 2.0, scikit-learn 1.0, FastAPI 0.75, pydantic v1,
 prometheus-client, Prometheus, Grafana 8.
 
+## Architecture
+
+```
+producer.py --> [kafka topic: transactions] --> consumer.py
+                                                  |
+                                                  +--> ensemble.score()
+                                                  +--> prometheus_client gauges
+                                                  +--> webhook (alert.py) on threshold
+                                                  
+api/main.py --> /score (sync FastAPI), /metrics, /health
+
+prometheus --> scrapes consumer:9100 + api:8000/metrics
+grafana    --> reads prometheus, renders dashboards.
+```
+
+## Usage
+
+```bash
+make install
+make train               # offline fit on synthetic history -> models/ensemble.pkl
+make up                  # docker-compose: kafka, prom, grafana, api, consumer
+make run-producer        # publish events to the bus
+```
+
 ## Status
 
 WIP. Producer and consumer skeletons are landing this week.
