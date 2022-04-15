@@ -1,5 +1,6 @@
 """push anomaly alerts to a webhook."""
 import logging
+import time
 from typing import Dict
 
 import requests
@@ -8,10 +9,19 @@ log = logging.getLogger("anomaly.alert")
 
 
 class WebhookAlerter:
-    def __init__(self, url: str, enabled: bool = True, timeout: float = 1.5):
+    def __init__(
+        self,
+        url: str,
+        enabled: bool = True,
+        timeout: float = 1.5,
+        retries: int = 2,
+        backoff: float = 0.25,
+    ):
         self.url = url
         self.enabled = enabled
         self.timeout = timeout
+        self.retries = retries
+        self.backoff = backoff
 
     def send(self, event: Dict, score: float) -> bool:
         if not self.enabled:
@@ -24,10 +34,14 @@ class WebhookAlerter:
             "ts": event.get("ts"),
             "reason": "ensemble_anomaly",
         }
-        try:
-            r = requests.post(self.url, json=payload, timeout=self.timeout)
-            r.raise_for_status()
-            return True
-        except requests.RequestException as exc:
-            log.warning("alert post failed: %s", exc)
-            return False
+        last_err = None
+        for attempt in range(self.retries + 1):
+            try:
+                r = requests.post(self.url, json=payload, timeout=self.timeout)
+                r.raise_for_status()
+                return True
+            except requests.RequestException as exc:
+                last_err = exc
+                time.sleep(self.backoff * (2 ** attempt))
+        log.warning("alert post failed after retries: %s", last_err)
+        return False
