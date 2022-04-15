@@ -20,7 +20,7 @@ def build_producer(bootstrap: str, client_id: str) -> KafkaProducer:
     )
 
 
-def run(config_path: str) -> None:
+def run(config_path: str, rate_override: int = 0, max_events: int = 0) -> None:
     log = setup_logging()
     cfg = load_config(config_path)
 
@@ -29,7 +29,7 @@ def run(config_path: str) -> None:
         cfg["kafka"]["client_id"],
     )
     topic = cfg["kafka"]["topic"]
-    rate = cfg["producer"]["events_per_second"]
+    rate = rate_override or cfg["producer"]["events_per_second"]
     sleep = 1.0 / max(rate, 1)
 
     src = stream(
@@ -45,11 +45,16 @@ def run(config_path: str) -> None:
         sent += 1
         if sent % 200 == 0:
             log.info("sent=%d", sent)
+        if max_events and sent >= max_events:
+            break
         time.sleep(sleep)
+    producer.flush()
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--config", default="configs/default.yaml")
+    p.add_argument("--rate", type=int, default=0, help="override events per second")
+    p.add_argument("--max-events", type=int, default=0, help="stop after N events; 0 = forever")
     args = p.parse_args()
-    run(args.config)
+    run(args.config, args.rate, args.max_events)
