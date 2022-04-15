@@ -1,0 +1,49 @@
+# dev override - smaller scale, verbose, lower threshold for easier triggering.
+
+kafka:
+  bootstrap_servers: "localhost:9092"
+  topic: "transactions-dev"
+  alerts_topic: "anomalies-dev"
+  group_id: "anomaly-consumer-dev"
+  client_id: "anomaly-detector-dev"
+  auto_offset_reset: "earliest"
+
+producer:
+  events_per_second: 10
+  anomaly_rate: 0.05
+  num_users: 50
+  seed: 7
+
+model:
+  contamination: 0.05
+  n_estimators: 50
+  max_samples: 128
+  random_state: 7
+  features:
+    - amount
+    - hour
+    - merchant_risk
+    - velocity_5min
+    - distance_from_home
+    - distance_from_last
+  artifact_dir: "models"
+
+scoring:
+  threshold: -0.05
+  ensemble_weights:
+    iforest: 0.5
+    lof: 0.3
+    ocsvm: 0.2
+
+alerts:
+  webhook_url: "http://localhost:5005/anomaly"
+  enabled: true
+  min_score: 0.5
+
+prometheus:
+  port: 9100
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  log_level: "debug"
