@@ -68,16 +68,21 @@ class AnomalyEnsemble:
     def score(self, X: np.ndarray) -> np.ndarray:
         if not self._fitted:
             raise RuntimeError("ensemble has not been fit yet")
-        Xs = self.scaler.transform(X)
-        if_score = self._normalize(self.iforest.score_samples(Xs))
-        lof_score = self._normalize(self.lof.score_samples(Xs))
-        oc_score = self._normalize(self.ocsvm.score_samples(Xs))
+        comps = self.score_components(X)
         w = self.config.weights
         return (
-            w["iforest"] * if_score
-            + w["lof"] * lof_score
-            + w["ocsvm"] * oc_score
+            w["iforest"] * comps["iforest"]
+            + w["lof"] * comps["lof"]
+            + w["ocsvm"] * comps["ocsvm"]
         )
+
+    def score_components(self, X: np.ndarray) -> Dict[str, np.ndarray]:
+        Xs = self.scaler.transform(X)
+        return {
+            "iforest": self._normalize(self.iforest.score_samples(Xs)),
+            "lof": self._normalize(self.lof.score_samples(Xs)),
+            "ocsvm": self._normalize(self.ocsvm.score_samples(Xs)),
+        }
 
     def predict(self, X: np.ndarray, threshold: float = 0.6) -> np.ndarray:
         return (self.score(X) >= threshold).astype(int)
