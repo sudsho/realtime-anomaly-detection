@@ -65,6 +65,16 @@ def train(
     s = ens.score(X)
     log.info("score mean=%.3f p99=%.3f", float(np.mean(s)), float(np.percentile(s, 99)))
 
+    # eval against planted labels if present
+    y = np.asarray([int(e.get("is_anomaly", 0)) for e in events])
+    if y.sum() > 0:
+        from src.eval import precision_recall
+
+        thr = float(cfg["alerts"]["min_score"])
+        y_hat = (s >= thr).astype(int)
+        p, r, f1 = precision_recall(y, y_hat)
+        log.info("offline eval @ thr=%.2f -> p=%.3f r=%.3f f1=%.3f", thr, p, r, f1)
+
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
