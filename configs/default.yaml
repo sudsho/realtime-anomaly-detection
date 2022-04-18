@@ -31,9 +31,9 @@ model:
 scoring:
   threshold: -0.05
   ensemble_weights:
-    iforest: 0.5
-    lof: 0.3
-    ocsvm: 0.2
+    iforest: 0.45
+    lof: 0.35
+    ocsvm: 0.20
 
 alerts:
   webhook_url: "http://localhost:5005/anomaly"
