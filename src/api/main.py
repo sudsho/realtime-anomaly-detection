@@ -69,3 +69,35 @@ def score(evt: Event) -> ScoreResponse:
         score=float(s),
         is_anomaly=bool(s >= threshold),
     )
+
+
+class BatchRequest(BaseModel):
+    events: List[Event]
+
+
+class BatchResponse(BaseModel):
+    results: List[ScoreResponse]
+
+
+@app.post("/score/batch", response_model=BatchResponse)
+def score_batch(req: BatchRequest) -> BatchResponse:
+    if _state["model"] is None:
+        raise HTTPException(status_code=503, detail="model not loaded")
+    cfg = _state["config"]
+    feature_names = cfg["model"]["features"]
+    threshold = cfg["alerts"]["min_score"]
+    from src.score import batch_to_matrix
+
+    payloads = [e.dict() for e in req.events]
+    X = batch_to_matrix(payloads, feature_names)
+    scores = _state["model"].score(X)
+    out = []
+    for evt, s in zip(req.events, scores):
+        out.append(
+            ScoreResponse(
+                event_id=evt.event_id,
+                score=float(s),
+                is_anomaly=bool(s >= threshold),
+            )
+        )
+    return BatchResponse(results=out)
