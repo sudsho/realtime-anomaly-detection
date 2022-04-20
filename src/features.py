@@ -20,6 +20,10 @@ def derive(event: Dict) -> Dict:
     hr = int(event.get("hour", 0))
     event["log_amount"] = float(np.log1p(max(amt, 0.0)))
     event["is_night"] = int(hr < 6 or hr >= 23)
+    # cyclic hour encoding so 23 and 0 are close in feature space
+    angle = 2.0 * np.pi * (hr % 24) / 24.0
+    event["hour_sin"] = float(np.sin(angle))
+    event["hour_cos"] = float(np.cos(angle))
     return event
 
 
