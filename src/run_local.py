@@ -7,7 +7,6 @@ on localhost:9092.
 import argparse
 import multiprocessing as mp
 import os
-import pickle
 import time
 
 from src.consumer import run as run_consumer
