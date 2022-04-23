@@ -24,6 +24,29 @@ def build_consumer(cfg: dict) -> KafkaConsumer:
     )
 
 
+def handle_event(event, model, feature_names, threshold, alerter, log) -> None:
+    """score one event, push metrics, fire alert if threshold crossed."""
+    t0 = time.time()
+    s = score_event(model, event, feature_names)
+    dt = time.time() - t0
+
+    metrics.EVENTS_TOTAL.inc()
+    metrics.SCORE_GAUGE.set(s)
+    metrics.SCORE_HIST.observe(s)
+    metrics.LATENCY_SECONDS.observe(dt)
+
+    if s >= threshold:
+        metrics.ANOMALIES_TOTAL.inc()
+        ok = alerter.send(event, s)
+        metrics.ALERTS_SENT.labels(status="ok" if ok else "err").inc()
+        log.info(
+            "ANOMALY user=%s amt=%.2f score=%.3f",
+            event.get("user_id"),
+            event.get("amount", 0.0),
+            s,
+        )
+
+
 def run(config_path: str, model_path: str = "models/ensemble.pkl") -> None:
     log = setup_logging()
     cfg = load_config(config_path)
@@ -47,21 +70,10 @@ def run(config_path: str, model_path: str = "models/ensemble.pkl") -> None:
     log.info("consuming from %s", cfg["kafka"]["topic"])
 
     for msg in consumer:
-        event = msg.value
-        t0 = time.time()
-        s = score_event(model, event, feature_names)
-        dt = time.time() - t0
-
-        metrics.EVENTS_TOTAL.inc()
-        metrics.SCORE_GAUGE.set(s)
-        metrics.SCORE_HIST.observe(s)
-        metrics.LATENCY_SECONDS.observe(dt)
-
-        if s >= threshold:
-            metrics.ANOMALIES_TOTAL.inc()
-            ok = alerter.send(event, s)
-            metrics.ALERTS_SENT.labels(status="ok" if ok else "err").inc()
-            log.info("ANOMALY user=%s amt=%.2f score=%.3f", event.get("user_id"), event.get("amount", 0.0), s)
+        try:
+            handle_event(msg.value, model, feature_names, threshold, alerter, log)
+        except Exception as exc:
+            log.exception("scoring error: %s", exc)
 
 
 if __name__ == "__main__":
