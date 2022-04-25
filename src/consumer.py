@@ -63,7 +63,9 @@ def run(config_path: str, model_path: str = "models/ensemble.pkl") -> None:
         enabled=cfg["alerts"]["enabled"],
     )
 
-    threshold = cfg["alerts"]["min_score"]
+    # earlier the threshold was at scoring.threshold (raw IF score). switched
+    # to alerts.min_score which is in the [0,1] ensemble band.
+    threshold = float(cfg["alerts"]["min_score"])
     feature_names = cfg["model"]["features"]
 
     consumer = build_consumer(cfg)
