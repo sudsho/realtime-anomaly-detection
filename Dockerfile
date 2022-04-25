@@ -13,7 +13,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src /app/src
 COPY data /app/data
 COPY configs /app/configs
-COPY models /app/models
+
+# models are produced by `make train` and bind-mounted in dev; create dir to
+# avoid COPY failures when building before training has run.
+RUN mkdir -p /app/models
 
 ENV PYTHONPATH=/app
 
