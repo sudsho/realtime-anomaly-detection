@@ -8,6 +8,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 from starlette.responses import Response
 
+from src.score import batch_to_matrix, score_event
 from src.utils import load_config
 
 app = FastAPI(title="anomaly-api", version="0.1.0")
@@ -61,7 +62,6 @@ def score(evt: Event) -> ScoreResponse:
     cfg = _state["config"]
     feature_names = cfg["model"]["features"]
     threshold = cfg["alerts"]["min_score"]
-    from src.score import score_event
 
     s = score_event(_state["model"], evt.dict(), feature_names)
     return ScoreResponse(
@@ -86,7 +86,6 @@ def score_batch(req: BatchRequest) -> BatchResponse:
     cfg = _state["config"]
     feature_names = cfg["model"]["features"]
     threshold = cfg["alerts"]["min_score"]
-    from src.score import batch_to_matrix
 
     payloads = [e.dict() for e in req.events]
     X = batch_to_matrix(payloads, feature_names)
