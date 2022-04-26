@@ -1,6 +1,5 @@
 """FastAPI service exposing /score, /health, /metrics."""
 import os
-import pickle
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException
@@ -8,6 +7,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 from starlette.responses import Response
 
+from src.loader import ModelLoadError, load_pickle
 from src.score import batch_to_matrix, score_event
 from src.utils import load_config
 
@@ -40,9 +40,10 @@ class ScoreResponse(BaseModel):
 def _load() -> None:
     cfg = load_config(CONFIG_PATH)
     _state["config"] = cfg
-    if os.path.exists(MODEL_PATH):
-        with open(MODEL_PATH, "rb") as f:
-            _state["model"] = pickle.load(f)
+    try:
+        _state["model"] = load_pickle(MODEL_PATH)
+    except ModelLoadError:
+        _state["model"] = None
 
 
 @app.get("/health")
