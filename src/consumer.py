@@ -1,12 +1,12 @@
 """kafka consumer that scores events and pushes alerts."""
 import argparse
-import pickle
 import time
 
 from kafka import KafkaConsumer
 
 from src import metrics
 from src.alert import WebhookAlerter
+from src.loader import load_pickle
 from src.score import score_event
 from src.serde import deserialize_event
 from src.utils import load_config, setup_logging
@@ -51,8 +51,7 @@ def run(config_path: str, model_path: str = "models/ensemble.pkl") -> None:
     log = setup_logging()
     cfg = load_config(config_path)
 
-    with open(model_path, "rb") as f:
-        model = pickle.load(f)
+    model = load_pickle(model_path)
     log.info("loaded model -> %s", model_path)
 
     metrics.serve(cfg["prometheus"]["port"])
