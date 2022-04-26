@@ -28,4 +28,15 @@ def test_send_retries_and_gives_up():
         a = WebhookAlerter("http://x", enabled=True, retries=2, backoff=0.0)
         ok = a.send({"event_id": "e1"}, 0.99)
         assert ok is False
+        # initial attempt + 2 retries = 3 calls
         assert p.call_count == 3
+
+
+def test_recovers_on_second_attempt():
+    seq = [requests.ConnectionError("x"), object()]
+    seq[1].raise_for_status = lambda: None  # type: ignore[attr-defined]
+    with patch("src.alert.requests.post", side_effect=seq) as p:
+        a = WebhookAlerter("http://x", enabled=True, retries=2, backoff=0.0)
+        ok = a.send({"event_id": "e1"}, 0.7)
+        assert ok is True
+        assert p.call_count == 2
