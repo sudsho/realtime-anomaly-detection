@@ -5,11 +5,18 @@ import numpy as np
 
 
 def event_to_features(event: Dict, feature_names: List[str]) -> np.ndarray:
-    """pull numeric features from an event dict in the right order."""
+    """pull numeric features from an event dict in the right order.
+
+    None and non-castable values fall back to 0.0 instead of crashing the
+    consumer mid-stream.
+    """
     row = []
     for name in feature_names:
-        v = event.get(name, 0.0)
-        row.append(float(v))
+        v = event.get(name)
+        try:
+            row.append(float(v) if v is not None else 0.0)
+        except (TypeError, ValueError):
+            row.append(0.0)
     return np.asarray(row, dtype=np.float64).reshape(1, -1)
 
 
