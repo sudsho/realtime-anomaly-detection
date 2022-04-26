@@ -13,8 +13,8 @@ def test_anomaly_rate_roughly_holds():
     src = stream(num_users=50, anomaly_rate=0.2, seed=2)
     n = 1000
     flagged = sum(1 for _ in range(n) if next(src)["is_anomaly"])
-    # statistical, not exact
-    assert 100 <= flagged <= 320
+    # statistical: target 200, allow generous band so it isn't flaky on CI
+    assert 80 <= flagged <= 360
 
 
 def test_anomalous_event_is_extreme():
