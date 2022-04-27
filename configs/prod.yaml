@@ -1,0 +1,49 @@
+# prod overrides
+
+kafka:
+  bootstrap_servers: "kafka:29092"
+  topic: "transactions"
+  alerts_topic: "anomalies"
+  group_id: "anomaly-consumer"
+  client_id: "anomaly-detector"
+  auto_offset_reset: "latest"
+
+producer:
+  events_per_second: 200
+  anomaly_rate: 0.01
+  num_users: 5000
+  seed: 42
+
+model:
+  contamination: 0.01
+  n_estimators: 200
+  max_samples: 512
+  random_state: 42
+  features:
+    - amount
+    - hour
+    - merchant_risk
+    - velocity_5min
+    - distance_from_home
+    - distance_from_last
+  artifact_dir: "models"
+
+scoring:
+  threshold: -0.05
+  ensemble_weights:
+    iforest: 0.45
+    lof: 0.35
+    ocsvm: 0.20
+
+alerts:
+  webhook_url: "http://alerts.internal/anomaly"
+  enabled: true
+  min_score: 0.7
+
+prometheus:
+  port: 9100
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  log_level: "info"
