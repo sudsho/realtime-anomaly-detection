@@ -60,9 +60,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    command: ["python", "-m", "src.consumer", "--config", "configs/default.yaml"]
-    environment:
-      KAFKA_BOOTSTRAP: kafka:29092
+    command: ["python", "-m", "src.consumer", "--config", "configs/prod.yaml"]
     depends_on:
       - kafka
     ports:

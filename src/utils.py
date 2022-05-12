@@ -22,18 +22,3 @@ def load_config(path: str) -> Dict[str, Any]:
         raise FileNotFoundError("config not found: " + path)
     with open(path, "r") as f:
         return yaml.safe_load(f)
-
-
-def env_or(key: str, default: str) -> str:
-    val = os.environ.get(key, "")
-    return val if val else default
-
-
-def deep_get(d: Dict[str, Any], path: str, default: Any = None) -> Any:
-    """fetch a nested config value via dotted path, e.g. 'kafka.topic'."""
-    cur: Any = d
-    for part in path.split("."):
-        if not isinstance(cur, dict) or part not in cur:
-            return default
-        cur = cur[part]
-    return cur

@@ -1,8 +1,8 @@
 """generate synthetic transaction events.
 
 Each event represents one card-not-present transaction. A small fraction
-(default 2%) is planted as an anomaly: unusually large amount, unusual
-hour, or far from the user's home location.
+(default 2%) is planted as an anomaly via an inflated amount, high
+merchant risk, and distance from the user's home location.
 """
 import random
 import time
@@ -15,7 +15,6 @@ def _user_profile(uid: int, rng: random.Random) -> Dict:
         "home_lat": rng.uniform(8.0, 35.0),
         "home_lon": rng.uniform(68.0, 92.0),
         "avg_amount": rng.uniform(120.0, 1800.0),
-        "active_hours": (rng.randint(7, 11), rng.randint(18, 23)),
     }
 
 

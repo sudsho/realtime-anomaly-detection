@@ -3,7 +3,6 @@
 kafka:
   bootstrap_servers: "localhost:9092"
   topic: "transactions-dev"
-  alerts_topic: "anomalies-dev"
   group_id: "anomaly-consumer-dev"
   client_id: "anomaly-detector-dev"
   auto_offset_reset: "earliest"
@@ -26,10 +25,8 @@ model:
     - velocity_5min
     - distance_from_home
     - distance_from_last
-  artifact_dir: "models"
 
 scoring:
-  threshold: -0.05
   ensemble_weights:
     iforest: 0.5
     lof: 0.3
@@ -42,8 +39,3 @@ alerts:
 
 prometheus:
   port: 9100
-
-api:
-  host: "0.0.0.0"
-  port: 8000
-  log_level: "debug"
