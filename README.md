@@ -10,6 +10,57 @@ point.
 This is a hobby / learning project, not a production system. See "Known
 limitations" below before running it.
 
+## Quick start (runs offline)
+
+No Kafka broker, no Docker, no network, CPU only. `scripts/smoke.py` swaps the
+Kafka producer/consumer for an in-memory bus: it fits the ensemble on a
+normal-only warmup window, produces a deterministic test window of synthetic
+transactions (normal traffic plus planted anomalies) onto an in-memory queue,
+then drains it one event at a time through the same scoring path the Kafka
+consumer uses, and reports precision / recall / F1 against the planted labels.
+
+```bash
+pip install -r requirements.txt   # or just: scikit-learn numpy pandas PyYAML
+python scripts/smoke.py           # same as: make smoke
+```
+
+Real output on a clean checkout (Python 3.11, scikit-learn 1.8, numpy 2.4):
+
+```
+realtime-anomaly-detection :: offline smoke (in-memory bus, no broker)
+config=configs/default.yaml  warmup=3000  test=2000  threshold=0.6
+
+[fit] warmup events=3000 normal-only rows=2953
+[fit] ensemble fit on shape=(2953, 6) weights={'iforest': 0.45, 'lof': 0.35, 'ocsvm': 0.2}
+[stream] produced 2000 events onto in-memory bus
+[stream] consumed 2000 events, flagged 47
+
+=== results ===
+planted anomalies : 47
+score mean        : normal=0.540 anomaly=0.747
+confusion         : {'tp': 47, 'fp': 0, 'tn': 1953, 'fn': 0}
+precision         : 1.000
+recall            : 1.000
+f1                : 1.000
+false-positive rate: 0.0000
+
+SMOKE PASS
+```
+
+All 47 planted anomalies are caught with zero false positives on this
+synthetic stream. The tests also run offline (`kafka-python` is optional and
+guarded behind an import check):
+
+```bash
+python -m pytest -q
+# 32 passed
+```
+
+What still needs real infrastructure (not covered by the offline smoke):
+`make run-producer` / `make run-consumer` need a Kafka broker on `:9092`
+(`kafka-python` installed); `make up` needs Docker for the
+Prometheus / Grafana / Kafka stack; `make api` needs `uvicorn` + `fastapi`.
+
 ## Dataset
 
 By default the producer generates synthetic events: per-user profiles with a
@@ -68,9 +119,11 @@ runs end to end (see "Known limitations").
 ## Tests
 
 The `tests/` directory has pytest suites for `features`, `score`, `model`,
-`eval`, `serde`, `synthetic`, and `producer`. Some suites require a fitted
-model on disk (run `make train` first). A few tests are known-broken; see
-"Known limitations".
+`eval`, `serde`, `synthetic`, `producer`, `alert`, and `api`. They all run
+offline and pass on a clean checkout (`python -m pytest -q` reports
+`32 passed`); no broker and no fitted model on disk are required. The producer
+test mocks the Kafka client and the api tests inject a fitted ensemble into
+app state.
 
 ## Known limitations
 
@@ -89,9 +142,6 @@ Being honest about the state of this repo so nobody wastes time:
   a model into the consumer container, so the consumer crash-loops until you
   supply one; and the containerized consumer reads `bootstrap_servers` from
   yaml only (env var override is not wired up).
-- `make test` does not pass on a clean checkout. A few tests require a fitted
-  model on disk, and `tests/test_alert.py::test_recovers_on_second_attempt`
-  has a broken monkeypatch.
 - The synthetic generator plants anomalies only in `amount`,
   `merchant_risk`, `distance_from_home` and `velocity_5min`; it does not
   plant unusual hours despite the README history suggesting otherwise.

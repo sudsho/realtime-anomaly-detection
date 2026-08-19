@@ -7,8 +7,10 @@ __pycache__/
 .idea/
 .vscode/
 .ipynb_checkpoints/
+.pytest_cache/
 .DS_Store
 *.log
+models/
 *.pkl
 *.h5
 *.pt

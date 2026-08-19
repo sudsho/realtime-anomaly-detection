@@ -2,14 +2,22 @@
 import argparse
 import time
 
-from kafka import KafkaProducer
+try:  # kafka-python is optional; the offline smoke never imports a broker.
+    from kafka import KafkaProducer
+except ImportError:  # pragma: no cover - exercised only without kafka installed
+    KafkaProducer = None
 
 from data.synthetic import stream
 from src.serde import serialize_event, serialize_key
 from src.utils import load_config, setup_logging
 
 
-def build_producer(bootstrap: str, client_id: str) -> KafkaProducer:
+def build_producer(bootstrap: str, client_id: str) -> "KafkaProducer":
+    if KafkaProducer is None:
+        raise RuntimeError(
+            "kafka-python is not installed. Install it to talk to a real broker, "
+            "or run the offline path: python scripts/smoke.py"
+        )
     return KafkaProducer(
         bootstrap_servers=bootstrap,
         client_id=client_id,

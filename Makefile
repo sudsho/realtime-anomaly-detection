@@ -1,7 +1,10 @@
-.PHONY: install train run-producer run-consumer api test fmt up down
+.PHONY: install smoke train run-producer run-consumer api test fmt up down
 
 install:
 	pip install -r requirements.txt
+
+smoke:
+	python scripts/smoke.py
 
 train:
 	python -m src.train --config configs/default.yaml

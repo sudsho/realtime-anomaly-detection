@@ -2,7 +2,10 @@
 import argparse
 import time
 
-from kafka import KafkaConsumer
+try:  # kafka-python is optional; the offline smoke never imports a broker.
+    from kafka import KafkaConsumer
+except ImportError:  # pragma: no cover - exercised only without kafka installed
+    KafkaConsumer = None
 
 from src import metrics
 from src.alert import WebhookAlerter
@@ -12,7 +15,12 @@ from src.serde import deserialize_event
 from src.utils import load_config, setup_logging
 
 
-def build_consumer(cfg: dict) -> KafkaConsumer:
+def build_consumer(cfg: dict) -> "KafkaConsumer":
+    if KafkaConsumer is None:
+        raise RuntimeError(
+            "kafka-python is not installed. Install it to talk to a real broker, "
+            "or run the offline path: python scripts/smoke.py"
+        )
     return KafkaConsumer(
         cfg["kafka"]["topic"],
         bootstrap_servers=cfg["kafka"]["bootstrap_servers"],

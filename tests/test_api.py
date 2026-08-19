@@ -18,12 +18,15 @@ def client(feature_names) -> Generator[TestClient, None, None]:
     rng = np.random.default_rng(0)
     X = rng.normal(0, 1, size=(200, len(feature_names)))
     ens = AnomalyEnsemble(EnsembleConfig(n_estimators=30)).fit(X, feature_names)
-    api_main._state["model"] = ens
-    api_main._state["config"] = {
-        "model": {"features": feature_names},
-        "alerts": {"min_score": 0.6},
-    }
+    # inject state AFTER the TestClient context enters, otherwise the app's
+    # startup handler (_load) runs on entry and overwrites the model with None
+    # because no pickle exists on disk during unit tests.
     with TestClient(api_main.app) as c:
+        api_main._state["model"] = ens
+        api_main._state["config"] = {
+            "model": {"features": feature_names},
+            "alerts": {"min_score": 0.6},
+        }
         yield c
     api_main._state["model"] = None
     api_main._state["config"] = None
